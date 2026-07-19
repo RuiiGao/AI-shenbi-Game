@@ -1,0 +1,2864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI神笔马良</title>
+  <style>
+    :root {
+      --sun: #ffd84d;
+      --rose: #ff6fae;
+      --coral: #ff7a59;
+      --mint: #55d6a4;
+      --sky: #52b7ff;
+      --ink: #24314f;
+      --soft-ink: #5f6b86;
+      --paper: #fffdf5;
+      --panel: rgba(255, 255, 255, 0.88);
+      --line: rgba(36, 49, 79, 0.14);
+      --shadow: 0 18px 50px rgba(33, 56, 101, 0.18);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: #fff7da;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 216, 77, 0.42) 0 13%, transparent 14%),
+        radial-gradient(circle at 92% 12%, rgba(82, 183, 255, 0.35) 0 11%, transparent 12%),
+        radial-gradient(circle at 84% 78%, rgba(85, 214, 164, 0.34) 0 15%, transparent 16%),
+        linear-gradient(135deg, #fff7d7 0%, #dff7ff 45%, #ffe9f2 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.34;
+      background-image:
+        linear-gradient(45deg, rgba(255, 122, 89, 0.22) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(82, 183, 255, 0.2) 25%, transparent 25%);
+      background-size: 62px 62px;
+      mask-image: linear-gradient(to bottom, #000 0%, transparent 80%);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(1600px, calc(100vw - 40px));
+      margin: 0 auto;
+      padding: 22px 0 38px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(190px, 1fr) auto minmax(190px, 1fr);
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .level-badge {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      padding: 10px 18px;
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff7a59, #ff4fa0);
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .level-icon {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.24);
+      font-weight: 900;
+      font-size: 19px;
+    }
+
+    .level-text {
+      display: grid;
+      gap: 2px;
+      line-height: 1.1;
+    }
+
+    .level-text small {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .level-text strong {
+      font-size: 20px;
+    }
+
+    .brand {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      color: #24314f;
+      text-align: center;
+      text-shadow: 0 4px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .brand-mark {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 auto;
+      filter: drop-shadow(0 10px 14px rgba(255, 122, 89, 0.28));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(44px, 4.5vw, 74px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .settings-button {
+      justify-self: end;
+      display: grid;
+      width: 60px;
+      height: 60px;
+      place-items: center;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      color: #24314f;
+      background: linear-gradient(135deg, #ffffff, #eaf8ff);
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .settings-button:hover {
+      transform: rotate(20deg) scale(1.04);
+      box-shadow: 0 22px 55px rgba(33, 56, 101, 0.22);
+    }
+
+    .settings-button svg {
+      width: 31px;
+      height: 31px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(420px, 0.9fr) minmax(520px, 1.1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .panel {
+      position: relative;
+      border: 4px solid rgba(255, 255, 255, 0.86);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .input-panel,
+    .preview-panel {
+      min-height: 680px;
+      padding: 24px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 16px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+
+    .title-dot {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 50%;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--sky), var(--mint));
+      box-shadow: 0 10px 20px rgba(82, 183, 255, 0.24);
+      font-weight: 900;
+    }
+
+    .prompt-box {
+      display: grid;
+      gap: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 165px;
+      padding: 20px 22px;
+      resize: vertical;
+      border: 4px solid rgba(82, 183, 255, 0.28);
+      border-radius: 20px;
+      outline: none;
+      color: var(--ink);
+      background: #fffef9;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.8);
+      font-size: 25px;
+      line-height: 1.45;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 6px rgba(82, 183, 255, 0.15);
+    }
+
+    textarea::placeholder {
+      color: #8794ad;
+    }
+
+    .quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .soft-button,
+    .danger-button,
+    .ghost-button,
+    .chip-button {
+      min-height: 52px;
+      padding: 12px 18px;
+      border-radius: 18px;
+      color: var(--ink);
+      background: #ffffff;
+      box-shadow: 0 10px 22px rgba(33, 56, 101, 0.12);
+      font-size: 20px;
+      font-weight: 800;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .soft-button {
+      border: 3px solid rgba(82, 183, 255, 0.3);
+      background: linear-gradient(135deg, #ffffff, #eaf8ff);
+    }
+
+    .soft-button.challenge {
+      border-color: rgba(255, 122, 89, 0.32);
+      background: linear-gradient(135deg, #fff7e3, #ffeaf2);
+    }
+
+    .soft-button:hover,
+    .ghost-button:hover,
+    .chip-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 28px rgba(33, 56, 101, 0.17);
+    }
+
+    .mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 58px;
+      padding: 12px 14px;
+      border: 3px dashed rgba(36, 49, 79, 0.12);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.66);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .mode-row span {
+      color: var(--soft-ink);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      width: 86px;
+      height: 42px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border: 3px solid rgba(36, 49, 79, 0.12);
+      border-radius: 999px;
+      background: #ffffff;
+      transition: background 0.2s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #a8b2c7, #7d89a0);
+      transition: transform 0.22s ease, background 0.22s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: linear-gradient(135deg, #dff7ff, #fff4bd);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(42px);
+      background: linear-gradient(135deg, var(--sky), var(--mint));
+    }
+
+    .generate-button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 78px;
+      overflow: hidden;
+      border-radius: 22px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff7a59 0%, #ff4fa0 45%, #7c5cff 100%);
+      box-shadow: 0 20px 36px rgba(255, 79, 160, 0.28);
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .generate-button::before {
+      content: "";
+      position: absolute;
+      inset: -50% -30%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+      transform: translateX(-70%) rotate(15deg);
+      animation: shine 3.2s ease-in-out infinite;
+    }
+
+    .generate-button:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 26px 44px rgba(255, 79, 160, 0.35);
+    }
+
+    .generate-button span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .idea-box {
+      display: none;
+      margin-top: 18px;
+      padding: 18px;
+      border: 3px solid rgba(255, 216, 77, 0.42);
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(255, 253, 245, 0.92), rgba(234, 248, 255, 0.92));
+    }
+
+    .idea-box.show {
+      display: block;
+      animation: pop 0.24s ease;
+    }
+
+    .idea-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .idea-sentence {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .word-card {
+      min-height: 86px;
+      padding: 12px;
+      border: 3px solid rgba(36, 49, 79, 0.1);
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 8px 18px rgba(33, 56, 101, 0.1);
+    }
+
+    .word-card small {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--soft-ink);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .word-card strong {
+      display: block;
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .tag-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .chip-button {
+      min-height: 46px;
+      padding: 9px 10px;
+      border: 3px solid rgba(255, 122, 89, 0.2);
+      border-radius: 16px;
+      color: #723a10;
+      background: linear-gradient(135deg, #fff8c7, #ffe4d6);
+      font-size: 17px;
+    }
+
+    .fill-button {
+      width: 100%;
+      min-height: 56px;
+      border-radius: 18px;
+      color: #1e6049;
+      background: linear-gradient(135deg, #c9ffe9, #dff7ff);
+      box-shadow: 0 12px 24px rgba(85, 214, 164, 0.22);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .tip-line {
+      margin: 14px 0 0;
+      color: var(--soft-ink);
+      font-size: 17px;
+      line-height: 1.45;
+    }
+
+    .preview-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+    }
+
+    .preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .preview-status {
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      color: #1e6049;
+      background: rgba(201, 255, 233, 0.92);
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      min-height: 570px;
+      place-items: center;
+      overflow: hidden;
+      border: 5px solid #ffffff;
+      border-radius: 22px;
+      background:
+        linear-gradient(rgba(82, 183, 255, 0.11) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(82, 183, 255, 0.11) 2px, transparent 2px),
+        #fffef9;
+      background-size: 32px 32px;
+      box-shadow: inset 0 0 0 2px rgba(36, 49, 79, 0.08), 0 12px 26px rgba(33, 56, 101, 0.1);
+    }
+
+    .placeholder {
+      display: grid;
+      place-items: center;
+      gap: 18px;
+      width: min(92%, 560px);
+      text-align: center;
+      color: var(--soft-ink);
+    }
+
+    .placeholder-art {
+      position: relative;
+      width: min(300px, 70vw);
+      aspect-ratio: 1;
+      border: 6px solid #ffffff;
+      border-radius: 32px;
+      background:
+        radial-gradient(circle at 65% 30%, #fff2a8 0 12%, transparent 13%),
+        linear-gradient(140deg, #dff7ff 0 48%, #c9ffe9 49% 100%);
+      box-shadow: 0 20px 35px rgba(33, 56, 101, 0.14);
+    }
+
+    .placeholder-art::before {
+      content: "";
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 44px;
+      height: 86px;
+      border-radius: 80% 80% 24px 24px;
+      background: linear-gradient(135deg, #6ed084, #35a96c);
+    }
+
+    .placeholder-art::after {
+      content: "";
+      position: absolute;
+      width: 88px;
+      height: 88px;
+      left: 92px;
+      top: 110px;
+      border-radius: 50% 50% 46% 54%;
+      background: linear-gradient(135deg, #ffb15f, #ff6fae);
+      box-shadow:
+        58px 18px 0 -18px #7c5cff,
+        -50px 24px 0 -22px #52b7ff;
+    }
+
+    .placeholder h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 30px;
+    }
+
+    .placeholder p {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.45;
+    }
+
+    .result-wrap,
+    .compare-wrap {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 18px;
+    }
+
+    .result-wrap.show,
+    .compare-wrap.show {
+      display: grid;
+      animation: fadeIn 0.48s ease both;
+    }
+
+    .result-image {
+      width: 100%;
+      height: 100%;
+      max-height: 540px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 16px 30px rgba(33, 56, 101, 0.16);
+      cursor: zoom-in;
+    }
+
+    .compare-wrap {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .compare-card {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      min-width: 0;
+      padding: 12px;
+      border: 3px solid rgba(36, 49, 79, 0.1);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 12px 24px rgba(33, 56, 101, 0.1);
+    }
+
+    .compare-card b {
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    .compare-card img {
+      width: 100%;
+      height: 100%;
+      max-height: 475px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #fffdf5;
+      cursor: zoom-in;
+    }
+
+    .loading-layer,
+    .countdown-layer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 30px;
+      background: rgba(255, 253, 245, 0.9);
+      z-index: 8;
+    }
+
+    .loading-layer.show,
+    .countdown-layer.show {
+      display: grid;
+    }
+
+    .countdown-number {
+      display: grid;
+      width: min(320px, 70vw);
+      height: min(320px, 70vw);
+      place-items: center;
+      border: 10px solid #ffffff;
+      border-radius: 50%;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff7a59, #ff4fa0, #7c5cff);
+      box-shadow: 0 24px 70px rgba(255, 79, 160, 0.36);
+      font-size: clamp(72px, 10vw, 132px);
+      font-weight: 1000;
+      text-align: center;
+      animation: countdownPop 0.82s ease both;
+    }
+
+    .loading-card {
+      display: grid;
+      justify-items: center;
+      gap: 18px;
+      width: min(530px, 92%);
+      padding: 32px;
+      border: 5px solid #ffffff;
+      border-radius: 28px;
+      background: linear-gradient(135deg, #ffffff, #eaf8ff);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .paper-loader {
+      position: relative;
+      width: min(330px, 80vw);
+      height: 170px;
+      overflow: hidden;
+      border: 5px solid rgba(36, 49, 79, 0.1);
+      border-radius: 18px;
+      background:
+        repeating-linear-gradient(to bottom, transparent 0 25px, rgba(82, 183, 255, 0.12) 26px 28px),
+        #fffdf5;
+    }
+
+    .draw-line {
+      position: absolute;
+      left: 34px;
+      top: 82px;
+      width: 0;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff7a59, #ff4fa0, #7c5cff, #52b7ff);
+      animation: drawLine 1.7s ease-in-out infinite;
+    }
+
+    .brush-loader {
+      position: absolute;
+      left: 24px;
+      top: 48px;
+      width: 82px;
+      height: 32px;
+      transform-origin: 80% 50%;
+      animation: brushMove 1.7s ease-in-out infinite;
+    }
+
+    .brush-loader::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 58px;
+      height: 15px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7c5cff, #52b7ff);
+    }
+
+    .brush-loader::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 2px;
+      width: 28px;
+      height: 28px;
+      border-radius: 20px 20px 20px 4px;
+      background: linear-gradient(135deg, #ffb15f, #ff7a59);
+      transform: rotate(45deg);
+    }
+
+    .loading-card h3 {
+      margin: 0;
+      font-size: 30px;
+    }
+
+    .loading-card p {
+      margin: 0;
+      color: var(--soft-ink);
+      font-size: 19px;
+      line-height: 1.45;
+    }
+
+    .gallery-panel {
+      margin-top: 22px;
+      padding: 22px 24px 24px;
+    }
+
+    .gallery-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .gallery-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gallery-count {
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      color: #734e00;
+      background: rgba(255, 241, 174, 0.86);
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .ghost-button {
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 3px solid rgba(36, 49, 79, 0.08);
+      font-size: 17px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(220px, 260px);
+      gap: 16px;
+      min-height: 248px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      padding: 4px 4px 16px;
+      scroll-snap-type: x proximity;
+    }
+
+    .gallery::-webkit-scrollbar {
+      height: 14px;
+    }
+
+    .gallery::-webkit-scrollbar-thumb {
+      border: 4px solid transparent;
+      border-radius: 999px;
+      background: rgba(82, 183, 255, 0.55);
+      background-clip: content-box;
+    }
+
+    .gallery-empty {
+      display: grid;
+      grid-column: 1 / -1;
+      place-items: center;
+      min-height: 210px;
+      color: var(--soft-ink);
+      border: 4px dashed rgba(36, 49, 79, 0.14);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.56);
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .gallery-item {
+      scroll-snap-align: start;
+      display: grid;
+      grid-template-rows: 156px auto auto;
+      gap: 9px;
+      padding: 12px;
+      border: 3px solid rgba(36, 49, 79, 0.1);
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 12px 24px rgba(33, 56, 101, 0.12);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 156px;
+      object-fit: cover;
+      border-radius: 14px;
+      background: #fffdf5;
+      cursor: zoom-in;
+    }
+
+    .gallery-item p {
+      display: -webkit-box;
+      min-height: 48px;
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .gallery-tools {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tiny-button {
+      min-height: 38px;
+      flex: 1;
+      border-radius: 14px;
+      color: var(--ink);
+      background: #eaf8ff;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .danger-button {
+      min-height: 38px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      color: #8e1f34;
+      background: #ffe6ee;
+      font-size: 15px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 28px;
+      background: rgba(23, 32, 55, 0.45);
+      z-index: 30;
+    }
+
+    .modal.show {
+      display: grid;
+    }
+
+    .modal-card {
+      position: relative;
+      width: min(760px, 100%);
+      max-height: min(86vh, 860px);
+      overflow: auto;
+      padding: 26px;
+      border: 5px solid #ffffff;
+      border-radius: 26px;
+      background: #fffdf5;
+      box-shadow: 0 32px 90px rgba(7, 17, 42, 0.35);
+    }
+
+    .modal-card.large {
+      width: min(1120px, 100%);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 30px;
+    }
+
+    .close-button {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--ink);
+      background: #eaf8ff;
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border: 3px solid rgba(82, 183, 255, 0.28);
+      border-radius: 16px;
+      outline: none;
+      color: var(--ink);
+      background: #ffffff;
+      font-size: 18px;
+    }
+
+    .field textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: "Consolas", "Microsoft YaHei", monospace;
+      font-size: 15px;
+    }
+
+    .field textarea.template-input {
+      min-height: 188px;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field small {
+      color: var(--soft-ink);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .save-settings {
+      width: 100%;
+      min-height: 58px;
+      margin-top: 18px;
+      border-radius: 18px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2fc581, #2aa9ff);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .settings-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .settings-actions .save-settings {
+      margin-top: 0;
+    }
+
+    .test-api-button {
+      min-height: 58px;
+      border-radius: 18px;
+      color: #18466a;
+      background: linear-gradient(135deg, #eaf8ff, #c9ffe9);
+      box-shadow: 0 12px 24px rgba(82, 183, 255, 0.18);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .diagnostic-output {
+      display: none;
+      max-height: 250px;
+      margin: 14px 0 0;
+      overflow: auto;
+      padding: 14px;
+      border: 3px solid rgba(36, 49, 79, 0.12);
+      border-radius: 16px;
+      color: #24314f;
+      background: #f5f8ff;
+      font-family: "Consolas", "Microsoft YaHei", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .diagnostic-output.show {
+      display: block;
+    }
+
+    .notice {
+      margin: 16px 0 0;
+      padding: 12px 14px;
+      border: 3px solid rgba(255, 216, 77, 0.36);
+      border-radius: 16px;
+      color: #694d0a;
+      background: #fff8cf;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .image-viewer {
+      display: grid;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .image-viewer img {
+      max-width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 16px 36px rgba(33, 56, 101, 0.18);
+    }
+
+    .image-viewer p {
+      margin: 0;
+      color: var(--soft-ink);
+      font-size: 19px;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      z-index: 40;
+      display: none;
+      max-width: min(620px, calc(100vw - 32px));
+      padding: 16px 20px;
+      border: 4px solid #ffffff;
+      border-radius: 999px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #24314f, #3e4a68);
+      box-shadow: 0 18px 38px rgba(7, 17, 42, 0.24);
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      transform: translateX(-50%);
+    }
+
+    .toast.show {
+      display: block;
+      animation: toastIn 0.25s ease both;
+    }
+
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 35;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -24px;
+      width: 12px;
+      height: 18px;
+      border-radius: 4px;
+      opacity: 0.96;
+      animation: fall 1.8s linear forwards;
+    }
+
+    .export-canvas {
+      display: none;
+    }
+
+    @keyframes shine {
+      0%, 48% {
+        transform: translateX(-70%) rotate(15deg);
+      }
+      72%, 100% {
+        transform: translateX(70%) rotate(15deg);
+      }
+    }
+
+    @keyframes pop {
+      from {
+        transform: scale(0.96);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        transform: translateY(10px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes countdownPop {
+      0% {
+        transform: scale(0.72) rotate(-5deg);
+        opacity: 0;
+      }
+      35% {
+        transform: scale(1.08) rotate(3deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes drawLine {
+      0% {
+        width: 0;
+        opacity: 1;
+      }
+      65% {
+        width: 245px;
+        opacity: 1;
+      }
+      100% {
+        width: 245px;
+        opacity: 0;
+      }
+    }
+
+    @keyframes brushMove {
+      0% {
+        transform: translate(0, 0) rotate(-10deg);
+      }
+      65% {
+        transform: translate(245px, 18px) rotate(10deg);
+      }
+      100% {
+        transform: translate(245px, 18px) rotate(10deg);
+      }
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-20px) rotate(0);
+      }
+      100% {
+        transform: translateY(calc(100vh + 50px)) rotate(720deg);
+      }
+    }
+
+    @keyframes toastIn {
+      from {
+        transform: translate(-50%, 12px);
+        opacity: 0;
+      }
+      to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .page {
+        width: min(980px, calc(100vw - 28px));
+      }
+
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+
+      .brand {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+
+      .level-badge {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      .settings-button {
+        grid-column: 2;
+        grid-row: 2;
+      }
+
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .input-panel,
+      .preview-panel {
+        min-height: auto;
+      }
+
+      .stage {
+        min-height: 520px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100vw - 18px, 680px);
+        padding-top: 12px;
+      }
+
+      .brand-mark {
+        width: 48px;
+        height: 48px;
+      }
+
+      h1 {
+        font-size: 40px;
+      }
+
+      .level-badge {
+        min-height: 50px;
+        padding: 8px 12px;
+      }
+
+      .level-text strong {
+        font-size: 17px;
+      }
+
+      .settings-button {
+        width: 52px;
+        height: 52px;
+      }
+
+      .input-panel,
+      .preview-panel,
+      .gallery-panel {
+        padding: 16px;
+        border-radius: 18px;
+      }
+
+      textarea {
+        min-height: 140px;
+        font-size: 20px;
+      }
+
+      .quick-row,
+      .tag-row,
+      .idea-sentence,
+      .form-grid,
+      .compare-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .mode-row,
+      .gallery-head,
+      .preview-head {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .generate-button {
+        min-height: 68px;
+        font-size: 24px;
+      }
+
+      .stage {
+        min-height: 430px;
+      }
+
+      .gallery {
+        grid-auto-columns: minmax(205px, 78vw);
+      }
+
+      .modal {
+        padding: 12px;
+      }
+
+      .modal-card {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="level-badge" id="levelBadge" aria-live="polite">
+        <div class="level-icon">笔</div>
+        <div class="level-text">
+          <small>神笔等级</small>
+          <strong id="levelName">小小涂鸦家</strong>
+        </div>
+      </div>
+
+      <div class="brand" aria-label="AI神笔马良">
+        <svg class="brand-mark" viewBox="0 0 96 96" role="img" aria-label="画笔图标">
+          <defs>
+            <linearGradient id="brushBody" x1="18" x2="78" y1="18" y2="78">
+              <stop stop-color="#7C5CFF"/>
+              <stop offset="1" stop-color="#52B7FF"/>
+            </linearGradient>
+            <linearGradient id="brushTip" x1="30" x2="82" y1="16" y2="76">
+              <stop stop-color="#FFD84D"/>
+              <stop offset="1" stop-color="#FF7A59"/>
+            </linearGradient>
+          </defs>
+          <circle cx="48" cy="48" r="44" fill="#fffdf5" stroke="#ffffff" stroke-width="7"/>
+          <path d="M28 64c8-6 19-6 28 2-3 10-16 17-31 15 6-4 4-10 3-17z" fill="url(#brushTip)"/>
+          <path d="M44 58 72 20c3-4 9-5 13-2s4 9 1 13L56 66z" fill="url(#brushBody)"/>
+          <path d="M48 55 59 66" stroke="#24314f" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="25" cy="25" r="5" fill="#FF6FAE"/>
+          <circle cx="68" cy="75" r="4" fill="#55D6A4"/>
+        </svg>
+        <h1>AI神笔马良</h1>
+      </div>
+
+      <button class="settings-button" id="openSettings" type="button" aria-label="打开设置">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2.05 2.05 0 0 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2.05 2.05 0 0 1-4.1 0v-.08a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2.05 2.05 0 0 1-2.9-2.9l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2.05 2.05 0 0 1 0-4.1h.08a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2.05 2.05 0 1 1 2.9-2.9l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2.05 2.05 0 0 1 4.1 0v.08a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2.05 2.05 0 0 1 2.9 2.9l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.62.82 1 1.48 1H21a2.05 2.05 0 0 1 0 4.1h-.08c-.66 0-1.25.38-1.52.9Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="main-grid">
+      <section class="panel input-panel" aria-labelledby="createTitle">
+        <h2 class="section-title" id="createTitle"><span class="title-dot">1</span>说出你的神奇画面</h2>
+        <div class="prompt-box">
+          <textarea id="promptInput" maxlength="900" placeholder="描述你想画的画面，越详细越神奇～"></textarea>
+          <div class="quick-row">
+            <button class="soft-button" id="ideaButton" type="button">帮我想创意</button>
+            <button class="soft-button challenge" id="challengeButton" type="button">随机挑战</button>
+          </div>
+          <div class="mode-row">
+            <div>
+              对比模式
+              <span>同一句话生成两张，看看AI的不同想象</span>
+            </div>
+            <label class="switch" aria-label="开启对比模式">
+              <input type="checkbox" id="compareToggle">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <button class="generate-button" id="generateButton" type="button">
+            <span>生成画作</span>
+          </button>
+        </div>
+
+        <div class="idea-box" id="ideaBox">
+          <div class="idea-header">
+            <span>创意灵感卡</span>
+            <button class="ghost-button" id="shuffleAllButton" type="button">全部换一换</button>
+          </div>
+          <div class="idea-sentence" id="ideaSentence"></div>
+          <div class="tag-row">
+            <button class="chip-button" data-slot="subject" type="button">主角</button>
+            <button class="chip-button" data-slot="place" type="button">地点</button>
+            <button class="chip-button" data-slot="action" type="button">动作</button>
+            <button class="chip-button" data-slot="style" type="button">风格</button>
+          </div>
+          <button class="fill-button" id="fillIdeaButton" type="button">一键填入</button>
+          <p class="tip-line">可以只换某一类词，也可以把小朋友现场喊出的想法加进输入框。</p>
+        </div>
+      </section>
+
+      <section class="panel preview-panel" aria-labelledby="previewTitle">
+        <div class="preview-head">
+          <h2 class="section-title" id="previewTitle"><span class="title-dot">2</span>神笔画纸</h2>
+          <div class="preview-status" id="previewStatus">准备好啦，等你发出口令</div>
+        </div>
+        <div class="stage" id="previewStage">
+          <div class="placeholder" id="placeholder">
+            <div class="placeholder-art" aria-hidden="true"></div>
+            <h2>画纸空空，想象满满</h2>
+            <p>输入一句有趣的描述，再点击生成画作。</p>
+          </div>
+
+          <div class="result-wrap" id="singleResult">
+            <img class="result-image" id="resultImage" alt="AI生成的画作">
+          </div>
+
+          <div class="compare-wrap" id="compareResult">
+            <div class="compare-card">
+              <b>想象一</b>
+              <img id="compareImageA" alt="AI生成的第一张画作">
+            </div>
+            <div class="compare-card">
+              <b>想象二</b>
+              <img id="compareImageB" alt="AI生成的第二张画作">
+            </div>
+          </div>
+
+          <div class="countdown-layer" id="countdownLayer">
+            <div class="countdown-number" id="countdownText">3</div>
+          </div>
+
+          <div class="loading-layer" id="loadingLayer">
+            <div class="loading-card">
+              <div class="paper-loader" aria-hidden="true">
+                <div class="draw-line"></div>
+                <div class="brush-loader"></div>
+              </div>
+              <h3>AI正在认真画画中…</h3>
+              <p id="loadingHint">神笔在调颜料，请稍等一下。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel gallery-panel" aria-labelledby="galleryTitle">
+      <div class="gallery-head">
+        <h2 class="section-title" id="galleryTitle"><span class="title-dot">3</span>我的画廊</h2>
+        <div class="gallery-actions">
+          <div class="gallery-count" id="galleryCount">0 / 20 张</div>
+          <button class="ghost-button" id="exportGalleryButton" type="button">导出长图</button>
+        </div>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+  </div>
+
+  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">神笔设置</h2>
+        <button class="close-button" id="closeSettings" type="button" aria-label="关闭设置">×</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="apiProvider">接口类型</label>
+          <select id="apiProvider">
+            <option value="local">本地代理 · OpenAI预设</option>
+            <option value="universal">本地代理 · 万能接口</option>
+            <option value="openai">浏览器直连 OpenAI（不推荐）</option>
+            <option value="custom">自定义兼容接口</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="imageModel">模型名称（可自由输入）</label>
+          <input id="imageModel" autocomplete="off" placeholder="填写供应商文档里的模型ID">
+          <small>这里可以填任意模型ID，不限 OpenAI；万能接口模板里的 {{model}} 会替换成这里的内容。</small>
+        </div>
+        <div class="field full">
+          <label for="apiKey">API Key</label>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="本地代理模式不用在这里填 Key">
+          <small>OpenAI预设推荐把 Key 放在启动脚本里。万能接口也可以在这里填第三方 Key，它只会发给本机代理，但会保存在本机浏览器 localStorage。</small>
+        </div>
+        <div class="field full">
+          <label for="apiEndpoint">接口地址</label>
+          <input id="apiEndpoint" type="url" placeholder="https://api.openai.com/v1/images/generations">
+          <small>这里填“真实模型接口地址”。本地代理模式下，网页会先请求 localhost，再由代理转发到这个地址。</small>
+        </div>
+        <div class="field">
+          <label for="imageSize">图片尺寸</label>
+          <select id="imageSize">
+            <option value="1024x1024">1024×1024</option>
+            <option value="1536x1024">1536×1024</option>
+            <option value="1024x1536">1024×1536</option>
+            <option value="1792x1024">1792×1024</option>
+            <option value="1024x1792">1024×1792</option>
+            <option value="auto">自动</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="imageQuality">画质</label>
+          <select id="imageQuality">
+            <option value="medium">标准</option>
+            <option value="low">快速草稿</option>
+            <option value="high">高清</option>
+            <option value="auto">自动</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="authMode">鉴权方式</label>
+          <select id="authMode">
+            <option value="bearer">Authorization: Bearer Key</option>
+            <option value="x-api-key">x-api-key</option>
+            <option value="custom">自定义请求头</option>
+            <option value="none">不需要 Key</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="authHeader">自定义鉴权头</label>
+          <input id="authHeader" autocomplete="off" placeholder="Authorization">
+        </div>
+        <div class="field full">
+          <label for="requestTemplate">万能接口请求模板</label>
+          <textarea class="template-input" id="requestTemplate" spellcheck="false" placeholder='{"model":"{{model}}","prompt":"{{prompt}}"}'></textarea>
+          <small>只在“万能接口”模式使用。可用变量：{{prompt}}、{{model}}、{{size}}、{{quality}}。</small>
+        </div>
+        <div class="field full">
+          <label for="responsePaths">返回图片字段路径</label>
+          <input id="responsePaths" autocomplete="off" placeholder="data.0.b64_json,data.0.url">
+          <small>按顺序尝试读取。base64 字段会自动转成图片；URL 或 data:image 也支持。</small>
+        </div>
+        <div class="field full">
+          <label for="extraHeaders">额外请求头 JSON</label>
+          <textarea id="extraHeaders" spellcheck="false" placeholder='{"OpenAI-Organization":"org_xxx"}'></textarea>
+          <small>可选。没有额外请求头就留空。</small>
+        </div>
+      </div>
+      <div class="settings-actions">
+        <button class="save-settings" id="saveSettings" type="button">保存设置</button>
+        <button class="test-api-button" id="testApiButton" type="button">测试接口</button>
+      </div>
+      <pre class="diagnostic-output" id="diagnosticOutput"></pre>
+      <p class="notice">GPT/ChatGPT 网页登录不能直接给第三方网页当 API 用。推荐流程：运行“启动AI神笔马良.bat”，打开 http://127.0.0.1:8787/，再按接口文档选择 OpenAI预设或万能接口。</p>
+    </div>
+  </div>
+
+  <div class="modal" id="viewerModal" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+    <div class="modal-card large">
+      <div class="modal-head">
+        <h2 id="viewerTitle">放大查看</h2>
+        <button class="close-button" id="closeViewer" type="button" aria-label="关闭大图">×</button>
+      </div>
+      <div class="image-viewer">
+        <img id="viewerImage" alt="放大的画作">
+        <p id="viewerPrompt"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+  <canvas class="export-canvas" id="exportCanvas"></canvas>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        settings: "ai_magic_brush_settings_v1",
+        gallery: "ai_magic_brush_gallery_v1"
+      };
+
+      const DEFAULT_SETTINGS = {
+        provider: "local",
+        endpoint: "https://api.openai.com/v1/images/generations",
+        apiKey: "",
+        model: "gpt-image-2",
+        size: "1024x1024",
+        quality: "medium",
+        authMode: "bearer",
+        authHeader: "Authorization",
+        requestTemplate: "{\n  \"model\": \"{{model}}\",\n  \"prompt\": \"{{prompt}}\",\n  \"size\": \"{{size}}\"\n}",
+        responsePaths: "data.0.b64_json,data.0.url,output.0.result,images.0.url,image,url,b64_json",
+        extraHeaders: ""
+      };
+
+      const LOCAL_PROXY_ENDPOINT = "http://127.0.0.1:8787/api/generate-image";
+      const DIRECT_OPENAI_ENDPOINT = "https://api.openai.com/v1/images/generations";
+
+      const WORDS = {
+        subject: [
+          "戴着皇冠的小猫", "会发光的小狗", "穿宇航服的熊猫", "彩虹独角兽", "会说话的萝卜",
+          "机器人小厨师", "棉花糖小龙", "香蕉船长", "冰淇淋公主", "铅笔骑士",
+          "恐龙宝宝", "云朵小羊", "章鱼画家", "月亮兔子", "小小消防员机器人",
+          "会飞的书包", "魔法水壶", "草莓超人", "蓝鲸校长", "蒲公英精灵",
+          "泡泡小狐狸", "星星邮递员", "饼干探险家", "巧克力狮子", "迷你火车侠",
+          "小熊科学家", "透明水母", "彩色机器人", "胡萝卜飞行员", "蘑菇音乐家",
+          "会跳舞的土豆", "太阳花宝宝", "小企鹅导演", "奶茶魔法师", "戴眼镜的小老虎"
+        ],
+        place: [
+          "在彩虹上", "在月球游乐场", "在海底学校", "在云朵城堡", "在糖果森林",
+          "在太空图书馆", "在星星瀑布旁", "在积木城市", "在雪山滑梯", "在恐龙博物馆",
+          "在泡泡星球", "在蜂蜜河边", "在会唱歌的花园", "在巨大的铅笔盒里", "在巧克力火山旁",
+          "在水晶山洞", "在未来厨房", "在魔法公交车上", "在玻璃海滩", "在风车草原",
+          "在漂浮小岛", "在星际操场", "在云端电影院", "在机器人工厂", "在彩色沙漠",
+          "在贝壳宫殿", "在音乐喷泉旁", "在梦幻实验室", "在花瓣迷宫", "在月光马戏团",
+          "在果冻湖上", "在发光森林", "在时间小火车里", "在巨大蘑菇屋", "在礼物山谷"
+        ],
+        action: [
+          "弹吉他", "跳绳", "吃火锅", "骑滑板", "放烟花",
+          "做科学实验", "开飞船", "吹泡泡", "种星星", "举办生日派对",
+          "画彩虹", "追流星", "搭积木", "烤饼干", "打鼓",
+          "练魔法", "给月亮洗澡", "和太阳握手", "滑雪", "潜水寻宝",
+          "指挥交响乐", "修理云朵", "写秘密信", "开运动会", "采集笑声",
+          "变出糖果雨", "建造小城堡", "学机器人舞", "发明新玩具", "带大家飞",
+          "拍电影", "开小火车", "煮彩虹汤", "守护星星", "在空中翻跟头"
+        ],
+        style: [
+          "卡通风格", "水彩风格", "像素风格", "3D玩具风格", "儿童绘本风格",
+          "彩铅涂鸦风格", "黏土动画风格", "剪纸风格", "童话插画风格", "毛绒玩具风格",
+          "明亮海报风格", "蜡笔画风格", "梦幻闪光风格", "迷你模型风格", "圆滚滚可爱风格",
+          "漫画分镜风格", "节日贺卡风格", "橡皮章风格", "泡泡糖配色风格", "乐高积木风格",
+          "清新扁平插画", "柔软粉彩风格", "奇妙科幻风格", "纸雕立体风格", "大眼睛萌系风格",
+          "阳光校园风格", "手账贴纸风格", "动画电影风格", "温暖夜灯风格", "超可爱吉祥物风格",
+          "彩色版画风格", "魔法光效风格", "简笔画升级版", "海报级构图", "快乐舞台风格"
+        ]
+      };
+
+      const SLOT_LABELS = {
+        subject: "主角",
+        place: "地点",
+        action: "动作",
+        style: "风格"
+      };
+
+      const CHALLENGES = [
+        "西瓜在月球上跳绳，旁边有一群星星给它加油，卡通风格",
+        "机器人小厨师在云朵厨房里煮彩虹汤，3D玩具风格",
+        "戴皇冠的小猫在海底学校开音乐会，水彩风格",
+        "恐龙宝宝骑着滑板穿过糖果森林，儿童绘本风格",
+        "会飞的书包在太空图书馆寻找一本发光的书，卡通风格",
+        "草莓超人站在巧克力火山上放烟花，明亮海报风格",
+        "月亮兔子在彩虹桥上给太阳写信，柔软粉彩风格",
+        "章鱼画家在玻璃海滩画出一座积木城市，童话插画风格",
+        "小熊科学家在梦幻实验室发明会唱歌的泡泡，黏土动画风格",
+        "胡萝卜飞行员开着飞船去礼物山谷送惊喜，像素风格",
+        "云朵小羊在音乐喷泉旁指挥交响乐，毛绒玩具风格",
+        "冰淇淋公主在雪山滑梯上举办生日派对，纸雕立体风格",
+        "透明水母在星星瀑布旁开运动会，梦幻闪光风格",
+        "香蕉船长在果冻湖上寻找会发光的地图，漫画分镜风格",
+        "饼干探险家在巨大蘑菇屋里修理一朵云，彩铅涂鸦风格"
+      ];
+
+      const state = {
+        settings: loadSettings(),
+        gallery: loadGallery(),
+        currentIdea: {
+          subject: "",
+          place: "",
+          action: "",
+          style: ""
+        },
+        busy: false,
+        lastPrompt: ""
+      };
+
+      const els = {
+        promptInput: document.getElementById("promptInput"),
+        generateButton: document.getElementById("generateButton"),
+        ideaButton: document.getElementById("ideaButton"),
+        challengeButton: document.getElementById("challengeButton"),
+        compareToggle: document.getElementById("compareToggle"),
+        ideaBox: document.getElementById("ideaBox"),
+        ideaSentence: document.getElementById("ideaSentence"),
+        shuffleAllButton: document.getElementById("shuffleAllButton"),
+        fillIdeaButton: document.getElementById("fillIdeaButton"),
+        previewStatus: document.getElementById("previewStatus"),
+        placeholder: document.getElementById("placeholder"),
+        singleResult: document.getElementById("singleResult"),
+        resultImage: document.getElementById("resultImage"),
+        compareResult: document.getElementById("compareResult"),
+        compareImageA: document.getElementById("compareImageA"),
+        compareImageB: document.getElementById("compareImageB"),
+        countdownLayer: document.getElementById("countdownLayer"),
+        countdownText: document.getElementById("countdownText"),
+        loadingLayer: document.getElementById("loadingLayer"),
+        loadingHint: document.getElementById("loadingHint"),
+        gallery: document.getElementById("gallery"),
+        galleryCount: document.getElementById("galleryCount"),
+        exportGalleryButton: document.getElementById("exportGalleryButton"),
+        levelName: document.getElementById("levelName"),
+        settingsModal: document.getElementById("settingsModal"),
+        openSettings: document.getElementById("openSettings"),
+        closeSettings: document.getElementById("closeSettings"),
+        apiProvider: document.getElementById("apiProvider"),
+        apiEndpoint: document.getElementById("apiEndpoint"),
+        apiKey: document.getElementById("apiKey"),
+        imageModel: document.getElementById("imageModel"),
+        imageSize: document.getElementById("imageSize"),
+        imageQuality: document.getElementById("imageQuality"),
+        authMode: document.getElementById("authMode"),
+        authHeader: document.getElementById("authHeader"),
+        requestTemplate: document.getElementById("requestTemplate"),
+        responsePaths: document.getElementById("responsePaths"),
+        extraHeaders: document.getElementById("extraHeaders"),
+        saveSettings: document.getElementById("saveSettings"),
+        testApiButton: document.getElementById("testApiButton"),
+        diagnosticOutput: document.getElementById("diagnosticOutput"),
+        viewerModal: document.getElementById("viewerModal"),
+        closeViewer: document.getElementById("closeViewer"),
+        viewerImage: document.getElementById("viewerImage"),
+        viewerPrompt: document.getElementById("viewerPrompt"),
+        toast: document.getElementById("toast"),
+        confettiLayer: document.getElementById("confettiLayer"),
+        exportCanvas: document.getElementById("exportCanvas")
+      };
+
+      init();
+
+      function init() {
+        syncSettingsForm();
+        randomizeAllIdeas();
+        bindEvents();
+        renderGallery();
+        renderLevel();
+      }
+
+      function bindEvents() {
+        els.generateButton.addEventListener("click", handleGenerate);
+        els.ideaButton.addEventListener("click", showIdeaBox);
+        els.challengeButton.addEventListener("click", fillChallenge);
+        els.shuffleAllButton.addEventListener("click", randomizeAllIdeas);
+        els.fillIdeaButton.addEventListener("click", fillIdea);
+        els.openSettings.addEventListener("click", openSettings);
+        els.closeSettings.addEventListener("click", closeSettings);
+        els.saveSettings.addEventListener("click", saveSettings);
+        els.testApiButton.addEventListener("click", testApiConnection);
+        els.closeViewer.addEventListener("click", closeViewer);
+        els.exportGalleryButton.addEventListener("click", exportGallery);
+        els.apiProvider.addEventListener("change", applyProviderDefaults);
+        els.authMode.addEventListener("change", updateApiKeyFieldState);
+
+        document.querySelectorAll(".chip-button[data-slot]").forEach((button) => {
+          button.addEventListener("click", () => {
+            randomizeSlot(button.dataset.slot);
+            renderIdea();
+          });
+        });
+
+        [els.resultImage, els.compareImageA, els.compareImageB].forEach((img) => {
+          img.addEventListener("click", () => {
+            if (img.src) openViewer(img.src, state.lastPrompt || "神奇画作");
+          });
+        });
+
+        [els.settingsModal, els.viewerModal].forEach((modal) => {
+          modal.addEventListener("click", (event) => {
+            if (event.target === modal) {
+              modal.classList.remove("show");
+            }
+          });
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            closeSettings();
+            closeViewer();
+          }
+          if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+            handleGenerate();
+          }
+        });
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.settings);
+          const settings = raw ? Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw)) : Object.assign({}, DEFAULT_SETTINGS);
+
+          // 旧版本默认会浏览器直连 OpenAI，容易被 CORS 拦截；这里自动迁移到本地代理。
+          if (settings.provider === "openai" && settings.endpoint === DIRECT_OPENAI_ENDPOINT) {
+            settings.provider = "local";
+            settings.apiKey = "";
+            localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+          }
+
+          if (settings.provider === "local" && isLocalProxyEndpoint(settings.endpoint)) {
+            settings.endpoint = DIRECT_OPENAI_ENDPOINT;
+            localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+          }
+
+          return settings;
+        } catch (error) {
+          console.warn("读取设置失败，使用默认设置", error);
+          return Object.assign({}, DEFAULT_SETTINGS);
+        }
+      }
+
+      function loadGallery() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.gallery);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+        } catch (error) {
+          console.warn("读取画廊失败，使用空画廊", error);
+          return [];
+        }
+      }
+
+      function saveGallery() {
+        const originalCount = state.gallery.length;
+        let nonQuotaFailure = false;
+        state.gallery = state.gallery.slice(0, 20);
+
+        while (state.gallery.length) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.gallery, JSON.stringify(state.gallery));
+            if (state.gallery.length < originalCount) {
+              showToast("浏览器空间有点紧，已优先保留最新画作。");
+            }
+            return;
+          } catch (error) {
+            if (!isQuotaError(error)) {
+              console.warn("保存画廊失败", error);
+              nonQuotaFailure = true;
+              break;
+            }
+            state.gallery.pop();
+          }
+        }
+
+        if (nonQuotaFailure) {
+          showToast("画廊暂时没保存成功，请检查浏览器存储权限。");
+          return;
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.gallery, "[]");
+        } catch (error) {
+          console.warn("清空画廊缓存失败", error);
+        }
+      }
+
+      function syncSettingsForm() {
+        els.apiProvider.value = state.settings.provider || DEFAULT_SETTINGS.provider;
+        els.apiEndpoint.value = state.settings.endpoint || DEFAULT_SETTINGS.endpoint;
+        els.apiKey.value = state.settings.apiKey || "";
+        els.imageModel.value = state.settings.model || DEFAULT_SETTINGS.model;
+        els.imageSize.value = state.settings.size || DEFAULT_SETTINGS.size;
+        els.imageQuality.value = state.settings.quality || DEFAULT_SETTINGS.quality;
+        els.authMode.value = state.settings.authMode || DEFAULT_SETTINGS.authMode;
+        els.authHeader.value = state.settings.authHeader || DEFAULT_SETTINGS.authHeader;
+        els.requestTemplate.value = state.settings.requestTemplate || DEFAULT_SETTINGS.requestTemplate;
+        els.responsePaths.value = state.settings.responsePaths || DEFAULT_SETTINGS.responsePaths;
+        els.extraHeaders.value = state.settings.extraHeaders || "";
+        updateApiKeyFieldState();
+      }
+
+      function applyProviderDefaults() {
+        if (els.apiProvider.value === "local") {
+          els.apiEndpoint.value = DIRECT_OPENAI_ENDPOINT;
+          els.apiKey.value = "";
+          els.requestTemplate.value = DEFAULT_SETTINGS.requestTemplate;
+          els.responsePaths.value = DEFAULT_SETTINGS.responsePaths;
+        }
+
+        if (els.apiProvider.value === "openai") {
+          els.apiEndpoint.value = DIRECT_OPENAI_ENDPOINT;
+        }
+
+        if (els.apiProvider.value === "universal") {
+          els.apiEndpoint.value = els.apiEndpoint.value || DIRECT_OPENAI_ENDPOINT;
+          els.requestTemplate.value = els.requestTemplate.value || DEFAULT_SETTINGS.requestTemplate;
+          els.responsePaths.value = els.responsePaths.value || DEFAULT_SETTINGS.responsePaths;
+        }
+
+        updateApiKeyFieldState();
+      }
+
+      function updateApiKeyFieldState() {
+        const usingLocalProxy = els.apiProvider.value === "local";
+        const noKeyNeeded = els.authMode.value === "none";
+        els.apiKey.disabled = usingLocalProxy || noKeyNeeded;
+        els.apiKey.placeholder = usingLocalProxy
+          ? "本地代理模式不用在这里填 Key"
+          : noKeyNeeded
+          ? "这个接口设置为不需要 Key"
+          : "粘贴这个接口需要的 API Key";
+        els.authHeader.disabled = els.authMode.value !== "custom";
+      }
+
+      function openSettings() {
+        syncSettingsForm();
+        els.settingsModal.classList.add("show");
+        window.setTimeout(() => {
+          if (els.apiKey.disabled) {
+            els.imageModel.focus();
+          } else {
+            els.apiKey.focus();
+          }
+        }, 80);
+      }
+
+      function closeSettings() {
+        els.settingsModal.classList.remove("show");
+      }
+
+      function readSettingsFromForm() {
+        return {
+          provider: els.apiProvider.value,
+          endpoint: cleanText(els.apiEndpoint.value) || DEFAULT_SETTINGS.endpoint,
+          apiKey: els.apiProvider.value === "local" ? "" : cleanText(els.apiKey.value),
+          model: cleanText(els.imageModel.value) || DEFAULT_SETTINGS.model,
+          size: els.imageSize.value,
+          quality: els.imageQuality.value,
+          authMode: els.authMode.value,
+          authHeader: cleanText(els.authHeader.value) || DEFAULT_SETTINGS.authHeader,
+          requestTemplate: els.requestTemplate.value || DEFAULT_SETTINGS.requestTemplate,
+          responsePaths: cleanText(els.responsePaths.value) || DEFAULT_SETTINGS.responsePaths,
+          extraHeaders: els.extraHeaders.value || ""
+        };
+      }
+
+      function saveSettings() {
+        state.settings = readSettingsFromForm();
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+          showToast("设置保存好啦，神笔已经准备就绪。");
+          closeSettings();
+        } catch (error) {
+          showToast("设置没有保存成功，请检查浏览器权限。");
+          console.warn("保存设置失败", error);
+        }
+      }
+
+      async function testApiConnection() {
+        state.settings = readSettingsFromForm();
+        els.testApiButton.disabled = true;
+        writeDiagnostic("正在测试接口，会调用一次图片生成接口，请稍等...");
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+        } catch (error) {
+          console.warn("测试前保存设置失败", error);
+        }
+
+        try {
+          const response = await fetch(LOCAL_PROXY_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(buildRequestBody("一颗微笑的黄色星星贴纸，简单卡通风格"))
+          });
+
+          const text = await response.text();
+          let data = null;
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch (error) {
+            data = { rawText: text };
+          }
+
+          const image = response.ok ? (data.imageUrl || extractImage(data)) : "";
+          const report = {
+            ok: Boolean(response.ok && image),
+            status: response.status,
+            statusText: response.statusText,
+            provider: state.settings.provider,
+            targetEndpoint: state.settings.endpoint,
+            imageFound: Boolean(image),
+            imageUrl: image || "",
+            responsePaths: state.settings.responsePaths,
+            error: data && data.error ? data.error : undefined,
+            rawResponsePreview: previewJson(data)
+          };
+
+          writeDiagnostic(JSON.stringify(report, null, 2));
+          showToast(response.ok && image ? "接口测试成功，已经找到图片字段。" : "接口有返回，但还没找到图片字段。请看诊断信息。");
+        } catch (error) {
+          const message = error && error.message ? error.message : String(error);
+          writeDiagnostic(JSON.stringify({
+            ok: false,
+            message: message,
+            hint: "请确认已通过“启动AI神笔马良.bat”打开本地代理，并检查接口地址、网络和鉴权方式。"
+          }, null, 2));
+          showToast("接口测试失败，请看诊断信息。");
+        } finally {
+          els.testApiButton.disabled = false;
+        }
+      }
+
+      function writeDiagnostic(message) {
+        els.diagnosticOutput.textContent = message;
+        els.diagnosticOutput.classList.add("show");
+      }
+
+      function previewJson(value) {
+        const text = JSON.stringify(value, null, 2);
+        return text.length > 1800 ? text.slice(0, 1800) + "\n...已截断" : text;
+      }
+
+      function showIdeaBox() {
+        randomizeAllIdeas();
+        els.ideaBox.classList.add("show");
+      }
+
+      function randomizeAllIdeas() {
+        Object.keys(WORDS).forEach(randomizeSlot);
+        renderIdea();
+      }
+
+      function randomizeSlot(slot) {
+        const list = WORDS[slot] || [];
+        state.currentIdea[slot] = pick(list);
+      }
+
+      function renderIdea() {
+        els.ideaSentence.innerHTML = "";
+        Object.keys(SLOT_LABELS).forEach((slot) => {
+          const card = document.createElement("div");
+          card.className = "word-card";
+          card.innerHTML = "<small>" + SLOT_LABELS[slot] + "</small><strong>" + escapeHtml(state.currentIdea[slot]) + "</strong>";
+          els.ideaSentence.appendChild(card);
+        });
+      }
+
+      function fillIdea() {
+        const sentence = ideaToPrompt();
+        els.promptInput.value = sentence;
+        els.promptInput.focus();
+        showToast("创意已经填进输入框啦。");
+      }
+
+      function ideaToPrompt() {
+        return [
+          state.currentIdea.subject,
+          state.currentIdea.place,
+          state.currentIdea.action,
+          state.currentIdea.style
+        ].filter(Boolean).join(" / ");
+      }
+
+      function fillChallenge() {
+        const challenge = pick(CHALLENGES);
+        els.promptInput.value = challenge;
+        els.promptInput.focus();
+        showToast("随机挑战来了：全场一起想象！");
+      }
+
+      async function handleGenerate() {
+        if (state.busy) return;
+        const prompt = cleanText(els.promptInput.value);
+        if (!prompt) {
+          showToast("先说一句想画什么吧。");
+          els.promptInput.focus();
+          return;
+        }
+
+        state.busy = true;
+        state.lastPrompt = prompt;
+        setControlsDisabled(true);
+        clearStageForLoading();
+
+        try {
+          await runCountdown();
+          showLoading(true);
+          const compare = els.compareToggle.checked;
+          const count = compare ? 2 : 1;
+          const images = [];
+
+          for (let index = 0; index < count; index += 1) {
+            els.loadingHint.textContent = compare
+              ? "正在画第 " + (index + 1) + " 张想象，请小朋友找不同。"
+              : "神笔在调颜料，请稍等一下。";
+            const imageUrl = await generateImage(prompt, index);
+            images.push(imageUrl);
+          }
+
+          showLoading(false);
+          renderResult(images, compare);
+          for (let index = 0; index < images.length; index += 1) {
+            const galleryImage = await optimizeImageForGallery(images[index]);
+            addToGallery({
+              id: createId(),
+              src: galleryImage,
+              prompt: compare ? prompt + "（对比 " + (index + 1) + "）" : prompt,
+              createdAt: Date.now()
+            });
+          }
+          renderGallery();
+          renderLevel();
+          celebrate();
+          showToast("画作完成！神笔又升级了一点点。");
+        } catch (error) {
+          console.warn("生成失败", error);
+          showLoading(false);
+          restorePlaceholderIfEmpty();
+          const message = getFriendlyGenerationError(error);
+          els.previewStatus.textContent = message;
+          showToast(message);
+        } finally {
+          state.busy = false;
+          setControlsDisabled(false);
+          hideCountdown();
+        }
+      }
+
+      function setControlsDisabled(disabled) {
+        [
+          els.generateButton,
+          els.ideaButton,
+          els.challengeButton,
+          els.shuffleAllButton,
+          els.fillIdeaButton,
+          els.compareToggle,
+          els.openSettings
+        ].forEach((control) => {
+          control.disabled = disabled;
+        });
+      }
+
+      function clearStageForLoading() {
+        els.placeholder.style.display = "none";
+        els.singleResult.classList.remove("show");
+        els.compareResult.classList.remove("show");
+        els.previewStatus.textContent = "准备倒数，神笔马上登场";
+      }
+
+      function restorePlaceholderIfEmpty() {
+        if (!els.resultImage.src && !els.compareImageA.src) {
+          els.placeholder.style.display = "grid";
+        }
+      }
+
+      function runCountdown() {
+        const steps = ["3", "2", "1", "神笔降临！"];
+        els.countdownLayer.classList.add("show");
+        return new Promise((resolve) => {
+          let index = 0;
+          const tick = () => {
+            els.countdownText.textContent = steps[index];
+            els.countdownText.style.animation = "none";
+            void els.countdownText.offsetWidth;
+            els.countdownText.style.animation = "";
+            index += 1;
+
+            if (index < steps.length) {
+              window.setTimeout(tick, index === 3 ? 780 : 900);
+            } else {
+              window.setTimeout(() => {
+                hideCountdown();
+                resolve();
+              }, 620);
+            }
+          };
+          tick();
+        });
+      }
+
+      function hideCountdown() {
+        els.countdownLayer.classList.remove("show");
+      }
+
+      function showLoading(show) {
+        els.loadingLayer.classList.toggle("show", show);
+        if (show) {
+          els.previewStatus.textContent = "AI正在认真画画中…";
+        }
+      }
+
+      async function generateImage(prompt, index) {
+        const targetEndpoint = state.settings.endpoint || DEFAULT_SETTINGS.endpoint;
+        const usingProxyMode = state.settings.provider === "local" || state.settings.provider === "universal";
+        const endpoint = usingProxyMode ? LOCAL_PROXY_ENDPOINT : targetEndpoint;
+        const usingLocalProxy = isLocalProxyEndpoint(endpoint);
+
+        if (!state.settings.apiKey && !usingLocalProxy) {
+          await sleep(1150 + index * 360);
+          return createDemoImage(prompt, index);
+        }
+
+        let response;
+        try {
+          response = await fetch(endpoint, {
+            method: "POST",
+            headers: buildHeaders(endpoint),
+            body: JSON.stringify(buildRequestBody(prompt))
+          });
+        } catch (error) {
+          if (usingLocalProxy) {
+            if (window.location.protocol === "file:") {
+              els.previewStatus.textContent = "本地代理未启动，先生成一张演示画纸";
+              await sleep(900 + index * 220);
+              return createDemoImage(prompt, index);
+            }
+            throw new Error("本地代理还没启动，请先运行“启动AI神笔马良.bat”。");
+          }
+          throw new Error("浏览器直连接口失败，可能被跨域限制拦住了。建议使用本地代理。");
+        }
+
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (error) {
+          throw new Error("接口没有返回 JSON");
+        }
+
+        if (!response.ok) {
+          const message = data && data.error && data.error.message ? data.error.message : "接口调用失败";
+          throw new Error(message);
+        }
+
+        const image = extractImage(data);
+        if (!image) {
+          throw new Error("没有找到图片数据");
+        }
+        return image;
+      }
+
+      function buildHeaders(endpoint) {
+        const headers = {
+          "Content-Type": "application/json"
+        };
+        if (state.settings.apiKey && !isLocalProxyEndpoint(endpoint)) {
+          if (state.settings.authMode === "x-api-key") {
+            headers["x-api-key"] = state.settings.apiKey;
+          } else if (state.settings.authMode === "custom") {
+            headers[state.settings.authHeader || "Authorization"] = state.settings.apiKey;
+          } else if (state.settings.authMode !== "none") {
+            headers.Authorization = "Bearer " + state.settings.apiKey;
+          }
+        }
+        return headers;
+      }
+
+      function buildRequestBody(prompt) {
+        const model = state.settings.model || DEFAULT_SETTINGS.model;
+        if (state.settings.provider === "local") {
+          return Object.assign(buildOpenAIImageBody(prompt, model), {
+            provider: "openai",
+            targetEndpoint: state.settings.endpoint || DIRECT_OPENAI_ENDPOINT
+          });
+        }
+
+        if (state.settings.provider === "universal") {
+          return {
+            provider: "universal",
+            targetEndpoint: state.settings.endpoint || DIRECT_OPENAI_ENDPOINT,
+            apiKey: state.settings.apiKey || "",
+            authMode: state.settings.authMode || DEFAULT_SETTINGS.authMode,
+            authHeader: state.settings.authHeader || DEFAULT_SETTINGS.authHeader,
+            model: model,
+            prompt: prompt,
+            size: state.settings.size,
+            quality: state.settings.quality,
+            requestTemplate: state.settings.requestTemplate || DEFAULT_SETTINGS.requestTemplate,
+            responsePaths: state.settings.responsePaths || DEFAULT_SETTINGS.responsePaths,
+            extraHeaders: state.settings.extraHeaders || ""
+          };
+        }
+
+        return buildOpenAIImageBody(prompt, model);
+      }
+
+      function buildOpenAIImageBody(prompt, model) {
+        const body = {
+          model: model,
+          prompt: prompt,
+          n: 1
+        };
+
+        if (model === "dall-e-3") {
+          const safeSize = ["1024x1024", "1792x1024", "1024x1792"].includes(state.settings.size)
+            ? state.settings.size
+            : "1024x1024";
+          body.size = safeSize;
+          body.quality = state.settings.quality === "high" ? "hd" : "standard";
+          body.response_format = "b64_json";
+          return body;
+        }
+
+        if (model === "dall-e-2") {
+          body.size = state.settings.size === "1024x1024" ? "1024x1024" : "1024x1024";
+          body.response_format = "b64_json";
+          return body;
+        }
+
+        if (state.settings.size && state.settings.size !== "auto") {
+          body.size = state.settings.size;
+        }
+
+        if (state.settings.quality && state.settings.quality !== "auto") {
+          body.quality = state.settings.quality;
+        }
+
+        // OpenAI 的新版 GPT Image 模型默认返回 b64_json。
+        // 如果要接入其他国内 AI 绘画接口，通常只需要在这里改字段名和 extractImage 里的取图逻辑。
+
+        return body;
+      }
+
+      function extractImage(data) {
+        if (data && data.imageUrl) {
+          return data.imageUrl;
+        }
+        if (data && data.images && data.images[0] && data.images[0].url) {
+          return data.images[0].url;
+        }
+        if (data && data.data && data.data[0] && data.data[0].url) {
+          return data.data[0].url;
+        }
+
+        const configuredPaths = String(state.settings.responsePaths || DEFAULT_SETTINGS.responsePaths)
+          .split(",")
+          .map((path) => path.trim())
+          .filter(Boolean);
+
+        for (const path of configuredPaths) {
+          const value = getByPath(data, path);
+          const image = normalizeImageValue(value, path);
+          if (image) return image;
+        }
+
+        const item = data && data.data && data.data[0] ? data.data[0] : null;
+        if (item && item.b64_json) {
+          return "data:image/png;base64," + item.b64_json;
+        }
+        if (item && item.url) {
+          return item.url;
+        }
+
+        // 兼容少数 Responses API 或代理接口的输出形态。
+        const output = data && Array.isArray(data.output) ? data.output : [];
+        for (const block of output) {
+          if (block && block.result) return "data:image/png;base64," + block.result;
+          if (block && Array.isArray(block.content)) {
+            for (const content of block.content) {
+              if (content && content.image_base64) return "data:image/png;base64," + content.image_base64;
+              if (content && content.b64_json) return "data:image/png;base64," + content.b64_json;
+              if (content && content.url) return content.url;
+            }
+          }
+        }
+        return "";
+      }
+
+      function getByPath(source, path) {
+        if (!source || !path) return undefined;
+        return path
+          .replace(/^\$\./, "")
+          .replace(/\[(\d+)\]/g, ".$1")
+          .split(".")
+          .filter(Boolean)
+          .reduce((current, key) => current == null ? undefined : current[key], source);
+      }
+
+      function normalizeImageValue(value, path) {
+        if (!value) return "";
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            const image = normalizeImageValue(item, path);
+            if (image) return image;
+          }
+          return "";
+        }
+
+        if (typeof value === "object") {
+          return normalizeImageValue(value.url || value.b64_json || value.image || value.image_base64 || value.result, path);
+        }
+
+        const text = String(value).trim();
+        if (!text) return "";
+        if (/^data:image\//i.test(text)) return text;
+        if (/^https?:\/\//i.test(text) || /^blob:/i.test(text)) return text;
+        if (/base64|b64|image_base64|result/i.test(path) || /^[A-Za-z0-9+/=\s]+$/.test(text.slice(0, 120))) {
+          return "data:image/png;base64," + text.replace(/\s/g, "");
+        }
+        return text;
+      }
+
+      function isLocalProxyEndpoint(endpoint) {
+        const value = String(endpoint || "").toLowerCase();
+        return value.includes("localhost:8787/api/generate-image") ||
+          value.includes("127.0.0.1:8787/api/generate-image") ||
+          value.startsWith("/api/generate-image");
+      }
+
+      function getFriendlyGenerationError(error) {
+        const message = String(error && error.message ? error.message : "");
+        const lower = message.toLowerCase();
+
+        if (message.includes("本地代理")) {
+          return message;
+        }
+        if (lower.includes("organization") || lower.includes("verified") || lower.includes("verification")) {
+          return "账号组织可能还没开通图像模型权限，请检查 OpenAI 组织验证。";
+        }
+        if (lower.includes("model") && (lower.includes("not found") || lower.includes("does not exist"))) {
+          return "这个模型暂时不可用，请在设置里换成 gpt-image-1 或检查账号权限。";
+        }
+        if (lower.includes("401") || lower.includes("invalid api key") || lower.includes("incorrect api key")) {
+          return "API Key 似乎不对，请重新运行启动脚本输入正确 Key。";
+        }
+        if (lower.includes("missing openai_api_key") || lower.includes("missing") && lower.includes("api_key")) {
+          return "本地代理没有读到 API Key，请重新运行启动脚本，或在万能接口里填写对应 Key。";
+        }
+        if (lower.includes("request template") || lower.includes("valid json") || lower.includes("extrheaders") || lower.includes("extraheaders")) {
+          return "万能接口模板或额外请求头不是正确 JSON，请检查设置。";
+        }
+        if (lower.includes("quota") || lower.includes("billing") || lower.includes("insufficient")) {
+          return "API 额度或账单可能有问题，请检查 OpenAI 控制台。";
+        }
+        if (lower.includes("network") || lower.includes("fetch") || lower.includes("cors") || message.includes("跨域")) {
+          return "网络或跨域被拦住了，请使用本地代理启动页面。";
+        }
+        if (lower.includes("cannot connect to the upstream api") || lower.includes("check endpoint, network, proxy")) {
+          return "本地代理连不上模型接口，请在启动 bat 里填写上游代理地址，或检查接口地址是否能直连。";
+        }
+        if (message) {
+          return "AI刚才走神了：" + message;
+        }
+        return "AI刚才走神了，再试一次吧～";
+      }
+
+      function renderResult(images, compare) {
+        els.placeholder.style.display = "none";
+        els.singleResult.classList.remove("show");
+        els.compareResult.classList.remove("show");
+
+        if (compare && images.length >= 2) {
+          els.compareImageA.src = images[0];
+          els.compareImageB.src = images[1];
+          els.compareResult.classList.add("show");
+          els.previewStatus.textContent = "两张想象都画好啦";
+          return;
+        }
+
+        els.resultImage.src = images[0];
+        els.singleResult.classList.add("show");
+        els.previewStatus.textContent = "画作完成，可以放大看细节";
+      }
+
+      function addToGallery(item) {
+        state.gallery.unshift(item);
+        state.gallery = state.gallery.slice(0, 20);
+        saveGallery();
+      }
+
+      function renderGallery() {
+        els.gallery.innerHTML = "";
+        els.galleryCount.textContent = state.gallery.length + " / 20 张";
+
+        if (!state.gallery.length) {
+          const empty = document.createElement("div");
+          empty.className = "gallery-empty";
+          empty.textContent = "还没有收藏画作，第一张神奇图片马上就会出现。";
+          els.gallery.appendChild(empty);
+          return;
+        }
+
+        state.gallery.forEach((item) => {
+          const card = document.createElement("article");
+          card.className = "gallery-item";
+
+          const image = document.createElement("img");
+          image.src = item.src;
+          image.alt = item.prompt || "画廊图片";
+          image.addEventListener("click", () => openViewer(item.src, item.prompt));
+
+          const prompt = document.createElement("p");
+          prompt.textContent = item.prompt || "神奇画作";
+
+          const tools = document.createElement("div");
+          tools.className = "gallery-tools";
+
+          const viewButton = document.createElement("button");
+          viewButton.className = "tiny-button";
+          viewButton.type = "button";
+          viewButton.textContent = "放大";
+          viewButton.addEventListener("click", () => openViewer(item.src, item.prompt));
+
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "danger-button";
+          deleteButton.type = "button";
+          deleteButton.textContent = "删除";
+          deleteButton.addEventListener("click", () => removeFromGallery(item.id));
+
+          tools.append(viewButton, deleteButton);
+          card.append(image, prompt, tools);
+          els.gallery.appendChild(card);
+        });
+      }
+
+      function removeFromGallery(id) {
+        state.gallery = state.gallery.filter((item) => item.id !== id);
+        saveGallery();
+        renderGallery();
+        renderLevel();
+        showToast("这张画已经从画廊移走了。");
+      }
+
+      function renderLevel() {
+        const count = state.gallery.length;
+        let name = "小小涂鸦家";
+        if (count >= 10) {
+          name = "神笔马良";
+        } else if (count >= 5) {
+          name = "神奇画师";
+        } else if (count >= 1) {
+          name = "见习画师";
+        }
+        els.levelName.textContent = name;
+      }
+
+      function openViewer(src, prompt) {
+        els.viewerImage.src = src;
+        els.viewerPrompt.textContent = prompt || "神奇画作";
+        els.viewerModal.classList.add("show");
+      }
+
+      function closeViewer() {
+        els.viewerModal.classList.remove("show");
+      }
+
+      async function exportGallery() {
+        if (!state.gallery.length) {
+          showToast("画廊里还没有画，先生成一张吧。");
+          return;
+        }
+
+        showToast("正在拼成长图，请稍等。");
+        try {
+          const width = 1200;
+          const padding = 46;
+          const imageSize = 260;
+          const gap = 28;
+          const columns = 3;
+          const titleHeight = 132;
+          const itemHeight = imageSize + 112;
+          const rows = Math.ceil(state.gallery.length / columns);
+          const height = titleHeight + padding + rows * itemHeight + Math.max(0, rows - 1) * gap + padding;
+
+          const canvas = els.exportCanvas;
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+
+          drawRoundedRect(ctx, 0, 0, width, height, 0, "#fff7da");
+          ctx.fillStyle = "#24314f";
+          ctx.font = "900 54px Microsoft YaHei, sans-serif";
+          ctx.fillText("AI神笔马良 · 我的画廊", padding, 76);
+          ctx.font = "700 24px Microsoft YaHei, sans-serif";
+          ctx.fillStyle = "#5f6b86";
+          ctx.fillText("一共 " + state.gallery.length + " 张神奇画作", padding, 112);
+
+          for (let i = 0; i < state.gallery.length; i += 1) {
+            const item = state.gallery[i];
+            const row = Math.floor(i / columns);
+            const col = i % columns;
+            const x = padding + col * ((width - padding * 2 - gap * (columns - 1)) / columns + gap);
+            const cardWidth = (width - padding * 2 - gap * (columns - 1)) / columns;
+            const y = titleHeight + padding + row * (itemHeight + gap);
+
+            drawRoundedRect(ctx, x, y, cardWidth, itemHeight, 22, "#ffffff");
+            await drawImageOnCanvas(ctx, item.src, x + 16, y + 16, cardWidth - 32, imageSize);
+            ctx.fillStyle = "#24314f";
+            ctx.font = "700 21px Microsoft YaHei, sans-serif";
+            wrapText(ctx, item.prompt || "神奇画作", x + 16, y + imageSize + 50, cardWidth - 32, 28, 2);
+          }
+
+          const link = document.createElement("a");
+          link.href = canvas.toDataURL("image/png");
+          link.download = "AI神笔马良-我的画廊.png";
+          link.click();
+          showToast("长图已经导出。");
+        } catch (error) {
+          console.warn("导出画廊失败", error);
+          showToast("导出长图失败了，可能有图片不允许跨域绘制。");
+        }
+      }
+
+      function createDemoImage(prompt, index) {
+        const canvas = document.createElement("canvas");
+        const size = 1024;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const palettes = [
+          ["#fff7da", "#dff7ff", "#ff6fae", "#55d6a4", "#7c5cff"],
+          ["#eaf8ff", "#fff4bd", "#ff7a59", "#52b7ff", "#2fc581"]
+        ];
+        const colors = palettes[index % palettes.length];
+
+        const bg = ctx.createLinearGradient(0, 0, size, size);
+        bg.addColorStop(0, colors[0]);
+        bg.addColorStop(1, colors[1]);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < 36; i += 1) {
+          ctx.fillStyle = colors[2 + (i % 3)] + "55";
+          const x = pseudoRandom(prompt, i) * size;
+          const y = pseudoRandom(prompt, i + 100) * size;
+          const r = 18 + pseudoRandom(prompt, i + 200) * 60;
+          drawStar(ctx, x, y, r, 5);
+        }
+
+        ctx.fillStyle = "rgba(255,255,255,0.86)";
+        roundedRectPath(ctx, 104, 140, 816, 744, 54);
+        ctx.fill();
+
+        ctx.strokeStyle = colors[3];
+        ctx.lineWidth = 18;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(190, 642);
+        ctx.bezierCurveTo(300, 470, 444, 790, 586, 570);
+        ctx.bezierCurveTo(684, 420, 760, 535, 834, 390);
+        ctx.stroke();
+
+        ctx.fillStyle = colors[2];
+        ctx.beginPath();
+        ctx.arc(350, 410, 92, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = colors[4];
+        ctx.beginPath();
+        ctx.arc(632, 404, 76, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = colors[3];
+        ctx.beginPath();
+        ctx.arc(514, 278, 54, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#24314f";
+        ctx.font = "900 54px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("本地演示画纸", size / 2, 760);
+        ctx.font = "700 30px Microsoft YaHei, sans-serif";
+        ctx.fillStyle = "#5f6b86";
+        wrapText(ctx, prompt, size / 2 - 330, 812, 660, 38, 3);
+
+        return canvas.toDataURL("image/png");
+      }
+
+      function celebrate() {
+        const colors = ["#ff7a59", "#ff6fae", "#ffd84d", "#55d6a4", "#52b7ff", "#7c5cff"];
+        els.confettiLayer.innerHTML = "";
+        for (let i = 0; i < 74; i += 1) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = Math.random() * 100 + "%";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDelay = Math.random() * 0.35 + "s";
+          piece.style.animationDuration = 1.25 + Math.random() * 1.1 + "s";
+          piece.style.transform = "rotate(" + Math.floor(Math.random() * 180) + "deg)";
+          els.confettiLayer.appendChild(piece);
+        }
+
+        window.setTimeout(() => {
+          els.confettiLayer.innerHTML = "";
+        }, 2800);
+      }
+
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.add("show");
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => {
+          els.toast.classList.remove("show");
+        }, 2600);
+      }
+
+      function drawImageOnCanvas(ctx, src, x, y, width, height) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            drawRoundedRect(ctx, x, y, width, height, 18, "#fffdf5");
+            const scale = Math.max(width / img.width, height / img.height);
+            const drawWidth = img.width * scale;
+            const drawHeight = img.height * scale;
+            const dx = x + (width - drawWidth) / 2;
+            const dy = y + (height - drawHeight) / 2;
+            ctx.save();
+            roundedRectPath(ctx, x, y, width, height, 18);
+            ctx.clip();
+            ctx.drawImage(img, dx, dy, drawWidth, drawHeight);
+            ctx.restore();
+            resolve();
+          };
+          img.onerror = reject;
+          img.src = src;
+        });
+      }
+
+      function optimizeImageForGallery(src) {
+        return new Promise((resolve) => {
+          if (!String(src || "").startsWith("data:image")) {
+            resolve(src);
+            return;
+          }
+
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxSide = 900;
+              const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+              const width = Math.max(1, Math.round(img.width * scale));
+              const height = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement("canvas");
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext("2d");
+
+              ctx.fillStyle = "#fffdf5";
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              const webp = canvas.toDataURL("image/webp", 0.82);
+              if (webp.startsWith("data:image/webp")) {
+                resolve(webp);
+                return;
+              }
+              resolve(canvas.toDataURL("image/jpeg", 0.84));
+            } catch (error) {
+              console.warn("压缩画廊图片失败，保留原图", error);
+              resolve(src);
+            }
+          };
+          img.onerror = () => resolve(src);
+          img.src = src;
+        });
+      }
+
+      function isQuotaError(error) {
+        return error && (
+          error.name === "QuotaExceededError" ||
+          error.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+          error.code === 22 ||
+          error.code === 1014
+        );
+      }
+
+      function drawRoundedRect(ctx, x, y, width, height, radius, color) {
+        ctx.fillStyle = color;
+        roundedRectPath(ctx, x, y, width, height, radius);
+        ctx.fill();
+      }
+
+      function roundedRectPath(ctx, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + width, y, x + width, y + height, r);
+        ctx.arcTo(x + width, y + height, x, y + height, r);
+        ctx.arcTo(x, y + height, x, y, r);
+        ctx.arcTo(x, y, x + width, y, r);
+        ctx.closePath();
+      }
+
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+        const chars = String(text || "").split("");
+        let line = "";
+        let lines = 0;
+        const originalAlign = ctx.textAlign;
+
+        if (originalAlign === "center") {
+          x = x + maxWidth / 2;
+        }
+
+        for (let i = 0; i < chars.length; i += 1) {
+          const testLine = line + chars[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            ctx.fillText(line, x, y + lines * lineHeight);
+            line = chars[i];
+            lines += 1;
+            if (lines >= maxLines - 1) {
+              break;
+            }
+          } else {
+            line = testLine;
+          }
+        }
+
+        if (line && lines < maxLines) {
+          const remaining = chars.slice(chars.indexOf(line[0]) + line.length).join("");
+          const suffix = remaining ? "…" : "";
+          ctx.fillText(line + suffix, x, y + lines * lineHeight);
+        }
+      }
+
+      function drawStar(ctx, cx, cy, outerRadius, points) {
+        const innerRadius = outerRadius * 0.44;
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i += 1) {
+          const radius = i % 2 === 0 ? outerRadius : innerRadius;
+          const angle = -Math.PI / 2 + i * Math.PI / points;
+          const x = cx + Math.cos(angle) * radius;
+          const y = cy + Math.sin(angle) * radius;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function pseudoRandom(seed, salt) {
+        let hash = 2166136261;
+        const text = seed + "|" + salt;
+        for (let i = 0; i < text.length; i += 1) {
+          hash ^= text.charCodeAt(i);
+          hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+        }
+        return ((hash >>> 0) % 10000) / 10000;
+      }
+
+      function pick(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function cleanText(value) {
+        return String(value || "").trim();
+      }
+
+      function escapeHtml(value) {
+        return String(value || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function createId() {
+        return "art_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => window.setTimeout(resolve, ms));
+      }
+    })();
+  </script>
+</body>
+</html>

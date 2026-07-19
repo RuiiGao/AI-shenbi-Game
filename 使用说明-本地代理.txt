@@ -1,0 +1,116 @@
+AI神笔马良：本地代理与万能接口说明
+
+推荐启动
+
+1. 双击“启动AI神笔马良.bat”。
+2. 如果使用 OpenAI 预设，输入 OpenAI API Key。
+3. 如果使用其他厂商或自己的代理，可以直接按回车跳过。
+4. 浏览器打开：http://127.0.0.1:8787/
+
+方式一：OpenAI 预设
+
+设置面板保持：
+
+- 接口类型：本地代理 · OpenAI预设
+- 接口地址：https://api.openai.com/v1/images/generations
+- 模型：可自由输入。OpenAI 可填 gpt-image-2、gpt-image-1、dall-e-3；第三方供应商请填它文档里的模型 ID。
+
+如果 gpt-image-2 不可用，常见原因是账号或组织没有图像模型权限。
+可以先把模型改成 gpt-image-1 或 dall-e-3 试试。
+
+方式二：万能接口
+
+适合接入任意 HTTP 图片生成模型。
+注意：不是所有供应商都只需要 Key + 地址。通常还需要：
+
+- 正确的鉴权头，例如 Authorization: Bearer、x-api-key、Api-Key 等
+- 正确的 JSON 请求体，例如 prompt 字段可能叫 input、text、messages
+- 正确的图片返回字段，例如 data.0.url、images.0.url、result.image
+- 同步返回图片。如果供应商先返回 task_id，再让你轮询查询结果，这属于异步接口，需要用供应商的同步接口或再写专门轮询逻辑。
+
+设置面板选择：
+
+- 接口类型：本地代理 · 万能接口
+- 接口地址：填写真实模型接口地址
+- 模型：填写该接口要求的模型名
+- 鉴权方式：按接口文档选择 Bearer、x-api-key、自定义请求头或不需要 Key
+- API Key：填写该接口的 Key
+- 万能接口请求模板：填写接口要求的 JSON
+- 返回图片字段路径：填写接口返回图片的字段位置
+
+测试接口
+
+设置面板里有“测试接口”按钮。它会真的调用一次图片生成接口，并显示：
+
+- HTTP 状态码
+- 供应商原始错误
+- 是否找到了图片字段
+- 原始返回预览
+
+如果测试结果 imageFound 是 false，但 rawResponsePreview 里有 task_id、job_id、prediction id，说明这个供应商是异步任务接口，不会一次请求直接返回图片。
+
+模板变量
+
+万能接口请求模板里可以使用：
+
+- {{prompt}}：玩家输入的描述
+- {{model}}：设置里的模型名
+- {{size}}：设置里的图片尺寸
+- {{quality}}：设置里的画质
+
+OpenAI Images 模板示例
+
+{
+  "model": "{{model}}",
+  "prompt": "{{prompt}}",
+  "size": "{{size}}"
+}
+
+返回图片字段路径：
+
+data.0.b64_json,data.0.url
+
+OpenAI 兼容代理常见模板
+
+{
+  "model": "{{model}}",
+  "prompt": "{{prompt}}",
+  "n": 1,
+  "size": "{{size}}"
+}
+
+如果供应商文档写的是 x-api-key：
+
+- 鉴权方式选择：x-api-key
+- API Key 填供应商给你的 Key
+
+如果供应商文档写的是 Authorization: Bearer xxx：
+
+- 鉴权方式选择：Authorization: Bearer Key
+- API Key 只填 key 本身，不要填 Bearer
+
+如果供应商文档写的是自定义头，例如 Api-Key: xxx：
+
+- 鉴权方式选择：自定义请求头
+- 自定义鉴权头填：Api-Key
+- API Key 填 key 本身
+
+常见返回图片字段路径
+
+- data.0.b64_json
+- data.0.url
+- images.0.url
+- image
+- url
+- b64_json
+
+常见问题
+
+- 不能直接登录 GPT/ChatGPT 账号来调用这个网页。ChatGPT 网页账号和 API 调用是两套体系。
+- 如果提示本地代理没启动：先运行“启动AI神笔马良.bat”，再打开 http://127.0.0.1:8787/
+- 如果测试接口显示 status 502 / Bad Gateway / Cannot connect to the upstream API：说明网页和本地代理已经通了，但本地代理连不上供应商接口。重新运行 bat，在 Upstream proxy URL 里填你的本机代理地址，例如 http://127.0.0.1:7890 或 http://127.0.0.1:10809。
+- 如果提示缺少 API Key：OpenAI 预设需要在启动脚本输入 Key；万能接口可以在设置面板里填该厂商 Key。
+- 如果提示模板不是 JSON：检查万能接口请求模板，尤其是逗号、双引号和大括号。
+- 如果接口返回了图片但页面不显示：把“返回图片字段路径”改成接口文档里的图片字段位置。
+- 如果点击生成一直等待：新版代理 90 秒会自动超时。请优先用“测试接口”看诊断。
+- 如果供应商给的是“创建任务/查询任务”两步接口：当前万能接口只支持一次 POST 直接返回图片的同步接口。
